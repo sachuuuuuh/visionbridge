@@ -1,0 +1,55 @@
+- generic [ref=e2]:
+  - navigation "Main navigation" [ref=e3]:
+    - generic [ref=e4]:
+      - text: VisionBridge
+      - generic [ref=e5]: 127.0.0.1:4173
+    - link "Dashboard" [ref=e6] [cursor=pointer]:
+      - /url: "#/"
+    - link "Providers & Models" [ref=e7] [cursor=pointer]:
+      - /url: "#/providers"
+    - link "Vision Lab" [ref=e8] [cursor=pointer]:
+      - /url: "#/lab"
+    - link "Model Comparison" [ref=e9] [cursor=pointer]:
+      - /url: "#/compare"
+    - link "Browser Capture" [ref=e10] [cursor=pointer]:
+      - /url: "#/capture"
+    - link "Live Flow" [ref=e11] [cursor=pointer]:
+      - /url: "#/flow"
+    - link "Runs" [ref=e12] [cursor=pointer]:
+      - /url: "#/runs"
+    - link "Review History" [ref=e13] [cursor=pointer]:
+      - /url: "#/history"
+    - link "OpenCode Integration" [ref=e14] [cursor=pointer]:
+      - /url: "#/opencode"
+    - link "Settings" [ref=e15] [cursor=pointer]:
+      - /url: "#/settings"
+  - main [active] [ref=e16]:
+    - heading "Dashboard" [level=1] [ref=e17]
+    - paragraph [ref=e18]: Overview of providers, models, and recent runs.
+    - generic [ref=e19]:
+      - generic [ref=e20]:
+        - heading "Providers" [level=3] [ref=e21]
+        - generic [ref=e22]: "2"
+      - generic [ref=e23]:
+        - heading "Model profiles" [level=3] [ref=e24]
+        - generic [ref=e25]: "2"
+      - generic [ref=e26]:
+        - heading "Verified vision models" [level=3] [ref=e27]
+        - generic [ref=e28]: "1"
+      - generic [ref=e29]:
+        - heading "Recent runs" [level=3] [ref=e30]
+        - generic [ref=e31]: "0"
+    - generic [ref=e32]:
+      - heading "Quick actions" [level=3] [ref=e33]
+      - generic [ref=e34]:
+        - link "Test a model" [ref=e35] [cursor=pointer]:
+          - /url: "#/providers"
+        - link "Upload a screenshot" [ref=e36] [cursor=pointer]:
+          - /url: "#/lab"
+        - link "Capture a website" [ref=e37] [cursor=pointer]:
+          - /url: "#/capture"
+        - link "Compare models" [ref=e38] [cursor=pointer]:
+          - /url: "#/compare"
+    - generic [ref=e39]:
+      - heading "Recent runs" [level=3] [ref=e40]
+      - paragraph [ref=e41]: No runs yet.

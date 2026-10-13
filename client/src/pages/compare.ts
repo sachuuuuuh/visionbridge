@@ -1,6 +1,6 @@
 import { api } from '../api';
 import { el, toast, statusBadge } from '../dom';
-import { uploadWidget, renderFindings, eventLog, connectSSE } from './widgets';
+import { uploadWidget, renderFindings, eventLog, connectSSE, runProgress } from './widgets';
 
 const MODES = ['visual-audit', 'ui-ux', 'bug-hunt', 'responsive', 'before-after', 'reference', 'design-consistency', 'text-visibility'];
 
@@ -27,6 +27,7 @@ export async function comparePage(view: HTMLElement): Promise<void> {
   const runBtn = el('button', { class: 'primary' }, 'Compare models');
   const results = el('div');
   const log = eventLog();
+  const progress = runProgress();
   let currentRunId: string | null = null;
 
   runBtn.addEventListener('click', async () => {
@@ -41,6 +42,7 @@ export async function comparePage(view: HTMLElement): Promise<void> {
         images: upload.getImages().map(i => ({ dataBase64: i.dataBase64, label: i.label })),
       });
       currentRunId = out.runId;
+      progress.start();
       toast('Comparison running');
     } catch (e) { toast((e as Error).message, 'err'); runBtn.disabled = false; }
   });
@@ -49,11 +51,12 @@ export async function comparePage(view: HTMLElement): Promise<void> {
     el('div', { class: 'card' }, el('h3', {}, 'Screenshots'), upload.node),
     selectorBox,
   ), el('div', { class: 'card' }, el('label', {}, 'Review mode'), modeSel, el('label', {}, 'Instructions'), instructions, runBtn),
-  results, log.node);
+  results, el('div',{style:'margin:8px 0'},progress.node), log.node);
 
   connectSSE(async e => {
     if (!currentRunId || e.runId !== currentRunId) return;
     log.push(e);
+    progress.update(e);
     if (e.type === 'compare.summary') {
       const card = el('div', { class: 'card' }, el('h3', {}, 'Comparison summary'));
       card.append(el('p', {}, e.meta.consensus),
@@ -61,7 +64,7 @@ export async function comparePage(view: HTMLElement): Promise<void> {
       results.append(card);
     }
     if (e.type === 'run.status' && ['completed', 'failed'].includes(e.status)) {
-      runBtn.disabled = false;
+      runBtn.disabled = false; progress.stop();
       const reports = (await api.get('/reports')).filter((r: any) => r.runId === currentRunId);
       results.innerHTML = '';
       results.append(el('div', { class: 'grid cols-2' },

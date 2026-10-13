@@ -6,7 +6,7 @@ export async function initApi(): Promise<void> {
   token = (await res.json()).token;
 }
 
-async function req(path: string, options: RequestInit = {}): Promise<any> {
+async function req(path: string, options: RequestInit = {}, retry = true): Promise<any> {
   const res = await fetch(`/api${path}`, {
     ...options,
     headers: {
@@ -15,6 +15,10 @@ async function req(path: string, options: RequestInit = {}): Promise<any> {
       ...(options.headers ?? {}),
     },
   });
+  // Server restarts rotate the session token: refresh once and retry.
+  if (res.status === 403 && retry) {
+    try { await initApi(); return await req(path, options, false); } catch { /* fall through */ }
+  }
   let body: any = null;
   const text = await res.text();
   try { body = text ? JSON.parse(text) : null; } catch { body = text; }

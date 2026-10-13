@@ -21,9 +21,13 @@ export function statusBadge(status: string): HTMLElement {
 }
 
 export function toast(msg: string, kind = ''): void {
-  const t = el('div', { class: `card`, style: `position:fixed;bottom:18px;right:18px;z-index:20;border-color:${kind === 'err' ? 'var(--err)' : 'var(--ok)'}` }, msg);
+  const sticky = kind === 'err';
+  const t = el('div', { class: `card`, style: `position:fixed;bottom:18px;right:18px;z-index:20;max-width:420px;border-color:${sticky ? 'var(--err)' : 'var(--ok)'}` }, msg);
+  const close = el('button', { style: 'float:right;margin:-6px -6px 0 8px;font-size:11px;padding:1px 7px' }, '×');
+  t.prepend(close);
+  close.addEventListener('click', () => t.remove());
   document.body.append(t);
-  setTimeout(() => t.remove(), 4000);
+  if (!sticky) setTimeout(() => t.remove(), 4000);
 }
 
 export function escapeHtml(s: string): string {

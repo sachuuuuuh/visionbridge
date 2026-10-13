@@ -45,7 +45,29 @@ export function modelSelect(models: any[], visionOnly = true): HTMLSelectElement
   for (const m of list) {
     sel.append(Object.assign(el('option', { value: m.id }, `${m.displayName} (${m.modelId})${m.visionVerified ? ' ✓' : ' ⚠unverified'}`)));
   }
+  // If there is exactly one vision-verified model, preselect it so the user
+  // doesn't need to configure a default first.
+  const verified = list.filter((m: any) => m.visionVerified);
+  if (verified.length >= 1) sel.value = verified[0].id;
   return sel;
+}
+
+/** Progress line that shows current run stage + elapsed seconds while active. */
+export function runProgress(): { node: HTMLElement; update: (e: { type: string; status?: string; meta?: any }) => void; start: () => void; stop: () => void } {
+  const node = el('div', { class: 'subtle', style: 'min-height:22px;font-size:13px' });
+  let stage = '';
+  let startedAt = 0;
+  let timer: number | undefined;
+  function render() {
+    const elapsed = startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0;
+    node.textContent = startedAt ? `Running… stage: ${stage || 'starting'} — ${elapsed}s elapsed` : '';
+  }
+  return {
+    node,
+    start() { startedAt = Date.now(); stage = 'starting'; render(); window.clearInterval(timer); timer = window.setInterval(render, 1000); },
+    update(e) { if (e.type.startsWith('stage.')) { stage = `${e.meta?.stage}: ${e.status}`; render(); } },
+    stop() { window.clearInterval(timer); startedAt = 0; node.textContent = ''; },
+  };
 }
 
 export function renderFindings(container: HTMLElement, report: any): void {

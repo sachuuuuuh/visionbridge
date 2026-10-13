@@ -1,6 +1,6 @@
 import { api } from '../api';
 import { el, toast, statusBadge } from '../dom';
-import { eventLog, connectSSE, modelSelect, renderFindings, findRunReport } from './widgets';
+import { eventLog, connectSSE, modelSelect, renderFindings, findRunReport, runProgress } from './widgets';
 
 export async function capturePage(view: HTMLElement): Promise<void> {
   view.innerHTML = `<h1>Browser Capture</h1><p class="subtle">Capture a website with Playwright, then optionally review it.</p>`;
@@ -16,6 +16,7 @@ export async function capturePage(view: HTMLElement): Promise<void> {
   const resultCard = el('div', { class: 'card', style: 'display:none' });
   const findingsCard = el('div', { class: 'card', style: 'display:none' });
   const log = eventLog();
+  const progress = runProgress();
   let currentRunId: string | null = null;
 
   captureBtn.addEventListener('click', async () => {
@@ -30,6 +31,7 @@ export async function capturePage(view: HTMLElement): Promise<void> {
         fullPage: fullPage.checked,
       });
       currentRunId = out.runId;
+      progress.start();
     } catch (e) { toast((e as Error).message, 'err'); captureBtn.disabled = false; }
   });
 
@@ -49,6 +51,7 @@ export async function capturePage(view: HTMLElement): Promise<void> {
         modelProfileId: reviewModelSel.value || undefined,
       });
       reviewRunId = out.runId;
+      progress.start();
       toast('Capture + review started');
     } catch (e) { toast((e as Error).message, 'err'); reviewBtn.disabled = false; }
   });
@@ -62,24 +65,32 @@ export async function capturePage(view: HTMLElement): Promise<void> {
       el('div', {}, el('label', {}, 'Custom height'), hIn)),
     el('label', { style: 'display:flex;gap:8px;align-items:center' }, fullPage, 'Full page'),
     el('div', { class: 'row' }, captureBtn, reviewBtn, el('span', { class: 'subtle' }, 'review model:'), reviewModelSel),
-  ), resultCard, findingsCard, log.node);
+  ), progress.node, resultCard, findingsCard, log.node);
 
   connectSSE(async e => {
     if (reviewRunId && e.runId === reviewRunId) {
       log.push(e);
+      progress.update(e);
       if (e.type === 'run.status' && ['completed', 'failed'].includes(e.status)) {
-        reviewBtn.disabled = false;
+        reviewBtn.disabled = false; progress.stop();
+        findingsCard.style.display = '';
+        findingsCard.innerHTML = '';
         if (e.status === 'completed') {
           const report = await findRunReport(reviewRunId);
-          findingsCard.style.display = '';
-          findingsCard.innerHTML = '<h3>Review findings</h3>';
           if (report) renderFindings(findingsCard, report);
+          else findingsCard.append(el('p', { class: 'subtle' }, 'Report not retained (see Settings).'));
+        } else if (e.status === 'failed') {
+          const run = await api.get(`/runs/${reviewRunId}`).catch(() => null);
+          findingsCard.append(el('div', { class: 'row' }, el('strong', { class: 'sev-critical' }, 'Failed: '), run?.info?.failureSummary ?? 'unknown error'));
+        } else if (e.status === 'cancelled') {
+          findingsCard.append(el('p', { class: 'subtle' }, 'Run cancelled.'));
         }
       }
       return;
     }
     if (!currentRunId || e.runId !== currentRunId) return;
     log.push(e);
+    progress.update(e);
     if (e.type === 'capture.result') {
       resultCard.style.display = '';
       resultCard.innerHTML = '<h3>Capture result</h3>';
@@ -90,6 +101,6 @@ export async function capturePage(view: HTMLElement): Promise<void> {
       );
       captureBtn.disabled = false;
     }
-    if (e.type === 'run.status' && ['failed', 'cancelled'].includes(e.status)) captureBtn.disabled = false;
+    if (e.type === 'run.status' && ['failed', 'cancelled'].includes(e.status)) { captureBtn.disabled = false; progress.stop(); }
   });
 }

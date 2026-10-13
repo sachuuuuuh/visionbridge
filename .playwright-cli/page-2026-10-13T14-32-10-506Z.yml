@@ -1,0 +1,77 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - navigation "Main navigation" [ref=e3]:
+      - generic [ref=e4]:
+        - text: VisionBridge
+        - generic [ref=e5]: 127.0.0.1:4173
+      - link "Dashboard" [ref=e6] [cursor=pointer]:
+        - /url: "#/"
+      - link "Providers & Models" [ref=e7] [cursor=pointer]:
+        - /url: "#/providers"
+      - link "Vision Lab" [ref=e8] [cursor=pointer]:
+        - /url: "#/lab"
+      - link "Model Comparison" [ref=e9] [cursor=pointer]:
+        - /url: "#/compare"
+      - link "Browser Capture" [ref=e10] [cursor=pointer]:
+        - /url: "#/capture"
+      - link "Live Flow" [ref=e11] [cursor=pointer]:
+        - /url: "#/flow"
+      - link "Runs" [ref=e12] [cursor=pointer]:
+        - /url: "#/runs"
+      - link "Review History" [ref=e13] [cursor=pointer]:
+        - /url: "#/history"
+      - link "OpenCode Integration" [ref=e14] [cursor=pointer]:
+        - /url: "#/opencode"
+      - link "Settings" [ref=e15] [cursor=pointer]:
+        - /url: "#/settings"
+    - main [ref=e16]:
+      - heading "Vision Lab" [level=1] [ref=e42]
+      - paragraph [ref=e43]: Upload screenshots, pick a vision model, run a review.
+      - generic [ref=e44]:
+        - generic [ref=e45]:
+          - heading "Screenshots" [level=3] [ref=e46]
+          - generic [ref=e47]:
+            - generic [ref=e48] [cursor=pointer]: Drop screenshots here, click to select, or paste from clipboard
+            - generic [ref=e70]:
+              - img "shot1.png" [ref=e71]
+              - generic [ref=e72]: shot1.png
+              - button "×" [ref=e73] [cursor=pointer]
+        - generic [ref=e49]:
+          - heading "Review options" [level=3] [ref=e50]
+          - generic [ref=e51]: Review mode
+          - combobox [ref=e52]:
+            - option "visual-audit" [selected]
+            - option "ui-ux"
+            - option "bug-hunt"
+            - option "responsive"
+            - option "before-after"
+            - option "reference"
+            - option "design-consistency"
+            - option "text-visibility"
+          - generic [ref=e53]: Model (vision-verified recommended)
+          - combobox [ref=e54]:
+            - option "— default vision model —" [selected]
+            - option "Nemotron Omni 30B (nvidia/nemotron-3-nano-omni-30b-a3b-reasoning) ✓"
+            - option "Nemotron copy (nvidia/nemotron-3-nano-omni-30b-a3b-reasoning) ⚠unverified"
+          - generic [ref=e55]: Instructions
+          - textbox "Optional instructions for the reviewer…" [ref=e56]
+          - generic [ref=e57]: Page label
+          - textbox "Page/URL label (optional)" [ref=e58]
+          - generic [ref=e59]: Viewport label
+          - textbox "Viewport label (optional, e.g. desktop 1440x900)" [ref=e60]
+          - generic [ref=e61]:
+            - button "Run review" [disabled] [ref=e62]
+            - button "Cancel run" [ref=e74] [cursor=pointer]
+          - paragraph [ref=e63]: Screenshots are not retained after analysis (see Settings).
+      - generic [ref=e64]:
+        - generic [ref=e65]:
+          - strong [ref=e66]: Event log
+          - button "Pause" [ref=e67] [cursor=pointer]
+          - button "Clear display" [ref=e68] [cursor=pointer]
+        - generic [ref=e75]:
+          - generic [ref=e76]: "[2026-10-13T14:32:09.497Z] INFO image/image.processed"
+          - generic [ref=e77]: "[2026-10-13T14:32:09.498Z] INFO server/stage.completed (completed)"
+          - generic [ref=e78]: "[2026-10-13T14:32:09.498Z] INFO server/stage.completed (completed)"
+          - generic [ref=e79]: "[2026-10-13T14:32:09.499Z] INFO server/stage.running (running)"
+          - generic [ref=e80]: "[2026-10-13T14:32:09.499Z] INFO server/stage.waiting-for-provider (waiting-for-provider)"
+  - generic [ref=e81]: Review started — watch Live Flow for the pipeline
