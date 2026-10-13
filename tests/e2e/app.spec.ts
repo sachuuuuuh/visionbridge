@@ -75,6 +75,17 @@ test('full review workflow through the dashboard', async ({ page }) => {
   await expect(page.locator('td', { hasText: 'Header overlaps content' })).toBeVisible();
 });
 
+test('navigating across all pages does not stall later pages (SSE connections closed on nav)', async ({ page }) => {
+  await page.goto('/');
+  // visit every page; each of lab/compare/capture/flow opens an SSE stream
+  for (const r of ['lab', 'compare', 'capture', 'flow', 'runs', 'history', 'lab', 'compare', 'capture', 'flow', 'runs']) {
+    await page.goto(`/#/${r}`);
+  }
+  await page.goto('/#/settings');
+  // if SSE connections leaked, this fetch hangs and the card never renders
+  await expect(page.locator('h3', { hasText: 'Security' })).toBeVisible({ timeout: 8000 });
+});
+
 test('settings page exposes allowed directories and consent persisted', async ({ page }) => {
   await page.goto('/#/settings');
   await expect(page.locator('label', { hasText: 'Allow screenshots to be sent to' })).toBeVisible();

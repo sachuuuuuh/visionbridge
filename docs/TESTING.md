@@ -31,6 +31,8 @@ npm run doctor      # environment diagnostics (node, playwright, config, data di
 2. Cancellation subscriptions accumulated on the event bus — now auto-unsubscribed at terminal status.
 3. Per-run event write-streams were never closed — now closed on terminal run status (no FD leak).
 4. Runs→Live Flow deep-link (`Open`) previously did nothing — Flow now reads the selected run id.
+5. Pages went blank on navigation — every page with an event log kept its SSE EventSource open, and after ~6 navigations the browser's HTTP/1.1 per-origin connection pool was exhausted so subsequent fetches hung. Streams are now closed on every route change (regression e2e test added).
+6. Stale session token after server restart 403'd all actions silently — client now re-fetches the token once and retries.
 
 
 ## Platform results

@@ -133,9 +133,19 @@ export function eventLog(heightPx = 300): { node: HTMLElement; push: (e: any) =>
   return { node, push, setPaused: (p: boolean) => { paused = p; } };
 }
 
+const openStreams: EventSource[] = [];
+
+/** Close every open SSE stream. Called on every navigation so idle pages
+ * don't exhaust the browser's per-origin connection limit (6 for HTTP/1.1),
+ * which previously made later page loads hang forever. */
+export function closeAllStreams(): void {
+  while (openStreams.length) openStreams.pop()!.close();
+}
+
 export function connectSSE(onEvent: (e: any) => void): EventSource {
   const es = new EventSource('/api/events');
   es.onmessage = m => { try { onEvent(JSON.parse(m.data)); } catch { /* skip */ } };
+  openStreams.push(es);
   return es;
 }
 

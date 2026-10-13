@@ -10,6 +10,7 @@ import { opencodePage } from './pages/opencode';
 import { settingsPage } from './pages/settings';
 import { flowPage } from './pages/flow';
 import { runsPage } from './pages/runs';
+import { closeAllStreams } from './pages/widgets';
 
 const routes: Record<string, (el: HTMLElement) => void | Promise<void>> = {
   '': dashboardPage,
@@ -54,6 +55,7 @@ async function route(): Promise<void> {
   const name = hash.split('/')[0];
   const view = document.getElementById('view')!;
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.getAttribute('data-route') === name));
+  closeAllStreams(); // release SSE connections before re-rendering
   view.innerHTML = '';
   const handler = routes[name] ?? dashboardPage;
   try {
