@@ -31,5 +31,63 @@ export function toast(msg: string, kind = ''): void {
 }
 
 export function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+  return s.replace(/[&<>"']/g, c => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": '\'' }[c]!));
+}
+
+export function setFieldError(input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, message: string) {
+  input.classList.add('error');
+  let errorEl = input.parentElement?.querySelector('.input-error');
+  if (!errorEl) {
+    errorEl = document.createElement('div');
+    errorEl.className = 'input-error';
+    input.parentElement?.appendChild(errorEl);
+  }
+  errorEl.textContent = message;
+}
+
+export function clearFieldError(input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) {
+  input.classList.remove('error');
+  const errorEl = input.parentElement?.querySelector('.input-error');
+  if (errorEl) errorEl.remove();
+}
+
+export function validateRequired(input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement): boolean {
+  const value = (input.value || '').trim();
+  if (!value) {
+    setFieldError(input, 'This field is required');
+    return false;
+  }
+  clearFieldError(input);
+  return true;
+}
+
+export function validateUrl(input: HTMLInputElement): boolean {
+  const value = input.value.trim();
+  if (!value) return validateRequired(input);
+  try {
+    new URL(value);
+    clearFieldError(input);
+    return true;
+  } catch {
+    setFieldError(input, 'Please enter a valid URL (including http:// or https://)');
+    return false;
+  }
+}
+
+export function validateNumber(input: HTMLInputElement, min?: number, max?: number): boolean {
+  const value = parseFloat(input.value);
+  if (isNaN(value)) {
+    setFieldError(input, 'Please enter a valid number');
+    return false;
+  }
+  if (min !== undefined && value < min) {
+    setFieldError(input, `Value must be at least ${min}`);
+    return false;
+  }
+  if (max !== undefined && value > max) {
+    setFieldError(input, `Value must be at most ${max}`);
+    return false;
+  }
+  clearFieldError(input);
+  return true;
 }

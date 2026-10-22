@@ -1,5 +1,5 @@
 import { api } from '../api';
-import { el, toast } from '../dom';
+import { el, toast, validateRequired } from '../dom';
 import { uploadWidget, modelSelect, renderFindings, eventLog, connectSSE, findRunReport, runProgress } from './widgets';
 
 const MODES = ['visual-audit', 'ui-ux', 'bug-hunt', 'responsive', 'before-after', 'reference', 'design-consistency', 'text-visibility'];
@@ -34,6 +34,9 @@ export async function labPage(view: HTMLElement): Promise<void> {
   runBtn.addEventListener('click', async () => {
     const imgs = upload.getImages();
     if (imgs.length === 0) return toast('Add at least one screenshot', 'err');
+    if (!modelSel.value) return toast('Select a model', 'err');
+    if (!modeSel.value) return toast('Select a review mode', 'err');
+    
     cancelled = false;
     runBtn.disabled = true;
     cancelBtn.style.display = '';
@@ -92,4 +95,14 @@ export async function labPage(view: HTMLElement): Promise<void> {
       }
     }
   });
+
+  // Cleanup on navigation away
+  const observer = new MutationObserver(() => {
+    if (!document.body.contains(view)) {
+      upload.destroy();
+      es.close();
+      observer.disconnect();
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
 }

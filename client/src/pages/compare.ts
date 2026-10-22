@@ -76,4 +76,13 @@ export async function comparePage(view: HTMLElement): Promise<void> {
       ));
     }
   });
+
+  // Cleanup on navigation away
+  const observer = new MutationObserver(() => {
+    if (!document.body.contains(view)) {
+      upload.destroy();
+      observer.disconnect();
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
 }

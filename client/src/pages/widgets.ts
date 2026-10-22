@@ -3,12 +3,20 @@ import { el, escapeHtml, statusBadge } from '../dom';
 
 export interface UploadedImage { dataBase64: string; label: string; previewUrl: string }
 
-export function uploadWidget(max = 8): { node: HTMLElement; getImages: () => UploadedImage[] } {
+export function uploadWidget(max = 8): { node: HTMLElement; getImages: () => UploadedImage[]; destroy: () => void } {
   const images: UploadedImage[] = [];
-  const drop = el('div', { class: 'drop' }, 'Drop screenshots here, click to select, or paste from clipboard');
-  const list = el('div', { class: 'row', style: 'margin-top:10px' });
+  const drop = el('div', { class: 'drop' }, 
+    el('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:8px' },
+      el('div', { style: 'width:48px;height:48px;border:2px dashed var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:24px' }, '⬆'),
+      el('div', {}, 'Drop screenshots here, click to select, or paste from clipboard'),
+      el('span', { class: 'subtle', style: 'font-size:11px' }, 'PNG, JPEG, WebP · max 8 files')
+    )
+  );
+  const list = el('div', { class: 'row', style: 'margin-top:10px;flex-wrap:wrap;gap:8px' });
   const input = document.createElement('input');
   input.type = 'file'; input.accept = 'image/png,image/jpeg,image/webp'; input.multiple = true; input.style.display = 'none';
+
+  let pasteHandler: ((e: ClipboardEvent) => void) | null = null;
 
   async function addFiles(files: FileList | File[]) {
     for (const f of Array.from(files)) {
@@ -21,10 +29,12 @@ export function uploadWidget(max = 8): { node: HTMLElement; getImages: () => Upl
   function renderList() {
     list.innerHTML = '';
     for (const img of images) {
-      const item = el('div', {}, Object.assign(el('img', { class: 'thumb', src: img.previewUrl, alt: img.label }), {}), el('div', { class: 'subtle', style: 'font-size:11px;max-width:160px;overflow:hidden' }, img.label));
-      const rm = el('button', { style: 'font-size:11px;padding:2px 6px' }, '×');
-      rm.addEventListener('click', () => { images.splice(images.indexOf(img), 1); renderList(); });
-      item.append(rm);
+      const item = el('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:4px;min-width:120px' },
+        el('img', { class: 'thumb', src: img.previewUrl, alt: img.label, style: 'object-fit:cover' }),
+        el('div', { class: 'subtle', style: 'font-size:11px;max-width:160px;overflow:hidden;text-align:center;white-space:nowrap;text-overflow:ellipsis' }, img.label),
+        el('button', { class: 'btn', style: 'padding:2px 8px;font-size:11px;background:var(--err);border-color:var(--err);color:white' }, 'Remove')
+      );
+      item.querySelector('button')!.addEventListener('click', (e) => { e.stopPropagation(); images.splice(images.indexOf(img), 1); renderList(); });
       list.append(item);
     }
   }
@@ -33,22 +43,28 @@ export function uploadWidget(max = 8): { node: HTMLElement; getImages: () => Upl
   drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('drag'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('drag'));
   drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('drag'); addFiles(e.dataTransfer!.files); });
-  document.addEventListener('paste', e => { if (e.clipboardData?.files?.length) addFiles(e.clipboardData.files); });
+  
+  pasteHandler = (e: ClipboardEvent) => { if (e.clipboardData?.files?.length) addFiles(e.clipboardData.files); };
+  document.addEventListener('paste', pasteHandler);
 
-  return { node: el('div', {}, drop, input, list), getImages: () => images };
+  function destroy() {
+    if (pasteHandler) document.removeEventListener('paste', pasteHandler);
+    images.forEach(img => URL.revokeObjectURL(img.previewUrl));
+  }
+
+  return { node: el('div', {}, drop, input, list), getImages: () => images, destroy };
 }
 
 export function modelSelect(models: any[], visionOnly = true): HTMLSelectElement {
   const sel = el('select', {}) as HTMLSelectElement;
   const list = visionOnly ? models.filter((m: any) => m.imageInput !== 'unsupported') : models;
-  sel.append(Object.assign(el('option', { value: '' }, '— default vision model —')));
+  sel.append(Object.assign(el('option', { value: '' }, '— select a model —')));
   for (const m of list) {
     sel.append(Object.assign(el('option', { value: m.id }, `${m.displayName} (${m.modelId})${m.visionVerified ? ' ✓' : ' ⚠unverified'}`)));
   }
-  // If there is exactly one vision-verified model, preselect it so the user
-  // doesn't need to configure a default first.
+  // Auto-select only if there's exactly ONE vision-verified model and no default set
   const verified = list.filter((m: any) => m.visionVerified);
-  if (verified.length >= 1) sel.value = verified[0].id;
+  if (verified.length === 1 && !sel.value) sel.value = verified[0].id;
   return sel;
 }
 

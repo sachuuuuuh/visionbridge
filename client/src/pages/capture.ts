@@ -1,11 +1,13 @@
 import { api } from '../api';
-import { el, toast, statusBadge } from '../dom';
+import { el, toast, statusBadge, validateRequired, validateUrl, setFieldError, clearFieldError } from '../dom';
 import { eventLog, connectSSE, modelSelect, renderFindings, findRunReport, runProgress } from './widgets';
 
 export async function capturePage(view: HTMLElement): Promise<void> {
   view.innerHTML = `<h1>Browser Capture</h1><p class="subtle">Capture a website with Playwright, then optionally review it.</p>`;
 
   const urlIn = el('input', { placeholder: 'https://example.com or http://localhost:3000' }) as HTMLInputElement;
+  urlIn.addEventListener('blur', () => validateUrl(urlIn));
+  urlIn.addEventListener('input', () => { if (urlIn.classList.contains('error')) validateUrl(urlIn); });
   const presetSel = el('select', {}) as HTMLSelectElement;
   for (const p of ['desktop', 'tablet', 'mobile']) presetSel.append(Object.assign(el('option', { value: p }, p)));
   const wIn = el('input', { placeholder: 'width (custom)' }) as HTMLInputElement;
@@ -20,8 +22,12 @@ export async function capturePage(view: HTMLElement): Promise<void> {
   let currentRunId: string | null = null;
 
   captureBtn.addEventListener('click', async () => {
-    if (!urlIn.value) return toast('Enter a URL', 'err');
+    // Validate URL
+    if (!validateUrl(urlIn)) return;
+    clearFieldError(urlIn);
+    
     captureBtn.disabled = true;
+    captureBtn.classList.add('loading');
     resultCard.style.display = 'none';
     try {
       const out = await api.post('/capture', {
@@ -32,15 +38,23 @@ export async function capturePage(view: HTMLElement): Promise<void> {
       });
       currentRunId = out.runId;
       progress.start();
-    } catch (e) { toast((e as Error).message, 'err'); captureBtn.disabled = false; }
+    } catch (e) { toast((e as Error).message, 'err'); } finally {
+      captureBtn.disabled = false;
+      captureBtn.classList.remove('loading');
+    }
   });
 
   const models = await api.get('/models');
   const reviewModelSel = modelSelect(models);
   let reviewRunId: string | null = null;
   reviewBtn.addEventListener('click', async () => {
-    if (!urlIn.value) return toast('Enter a URL', 'err');
+    // Validate URL
+    if (!validateUrl(urlIn)) return;
+    clearFieldError(urlIn);
+    if (!reviewModelSel.value) return toast('Select a model for review', 'err');
+    
     reviewBtn.disabled = true;
+    reviewBtn.classList.add('loading');
     findingsCard.style.display = 'none';
     try {
       const out = await api.post('/capture-review', {
@@ -53,7 +67,10 @@ export async function capturePage(view: HTMLElement): Promise<void> {
       reviewRunId = out.runId;
       progress.start();
       toast('Capture + review started');
-    } catch (e) { toast((e as Error).message, 'err'); reviewBtn.disabled = false; }
+    } catch (e) { toast((e as Error).message, 'err'); } finally {
+      reviewBtn.disabled = false;
+      reviewBtn.classList.remove('loading');
+    }
   });
 
   view.append(el('div', { class: 'card' },
@@ -103,4 +120,12 @@ export async function capturePage(view: HTMLElement): Promise<void> {
     }
     if (e.type === 'run.status' && ['failed', 'cancelled'].includes(e.status)) { captureBtn.disabled = false; progress.stop(); }
   });
+
+  // Cleanup on navigation away
+  const observer = new MutationObserver(() => {
+    if (!document.body.contains(view)) {
+      observer.disconnect();
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
 }
